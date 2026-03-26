@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CadastroBase — Sistema de Gestão com QR</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d11;--s:#16161e;--s2:#1e1e28;
+  --border:rgba(255,255,255,.08);
+  --ink:#f0f0f5;--ink2:rgba(240,240,245,.5);--ink3:rgba(240,240,245,.28);
+  --teal:#22d3a5;--tg:rgba(34,211,165,.12);
+  --orange:#f97316;--og:rgba(249,115,22,.12);
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Outfit',sans-serif;background:var(--bg);color:var(--ink);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+  padding:calc(var(--sat) + 32px) 16px calc(var(--sab) + 32px);
+}
+
+/* HERO */
+.hero{text-align:center;max-width:480px;margin-bottom:48px}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:20px;
+  background:var(--tg);border:1px solid rgba(34,211,165,.2);
+  font-size:11px;font-weight:700;color:var(--teal);
+  margin-bottom:20px;
+}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px var(--teal);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hero h1{font-size:clamp(28px,7vw,44px);font-weight:800;letter-spacing:-.5px;line-height:1.1;margin-bottom:14px}
+.hero h1 span{color:var(--teal)}
+.hero p{font-size:15px;color:var(--ink2);line-height:1.6;max-width:380px;margin:0 auto}
+
+/* APP CARDS */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:520px;margin-bottom:48px}
+@media(max-width:420px){.cards{grid-template-columns:1fr}}
+
+.app-card{
+  background:var(--s);border-radius:20px;
+  border:1px solid var(--border);
+  overflow:hidden;text-decoration:none;color:inherit;
+  transition:transform .18s,box-shadow .18s;
+  display:flex;flex-direction:column;
+}
+.app-card:active{transform:scale(.97)}
+.app-card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+
+.card-hero{
+  padding:28px 22px 22px;
+  position:relative;overflow:hidden;
+}
+.card-hero::before{
+  content:'';position:absolute;inset:-40px;
+  border-radius:50%;
+}
+.card-banco .card-hero::before{background:radial-gradient(circle at 60% 40%,rgba(34,211,165,.18),transparent 65%)}
+.card-leitor .card-hero::before{background:radial-gradient(circle at 60% 40%,rgba(249,115,22,.18),transparent 65%)}
+
+.card-icon{font-size:38px;margin-bottom:12px;position:relative;z-index:1}
+.card-name{font-size:19px;font-weight:800;position:relative;z-index:1;margin-bottom:4px}
+.card-desc{font-size:12.5px;color:var(--ink2);position:relative;z-index:1;line-height:1.5}
+.card-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;
+  margin-top:10px;position:relative;z-index:1;
+}
+.tag-teal{background:var(--tg);color:var(--teal)}
+.tag-orange{background:var(--og);color:var(--orange)}
+
+.card-foot{
+  padding:14px 18px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;color:var(--ink3);
+}
+.card-foot .arrow{font-size:16px;color:var(--ink2)}
+.app-card:active {
+    transform: scale(0.96); /* Efeito de apertar o botão */
+    background: var(--s2);
+    transition: transform 0.1s;
+}
+
+/* FLOW */
+.flow{width:100%;max-width:520px;margin-bottom:48px}
+.flow-title{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:16px;text-align:center}
+.flow-steps{display:flex;flex-direction:column;gap:0}
+.flow-step{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:16px;background:var(--s);
+  border:1px solid var(--border);
+  position:relative;
+}
+.flow-step:first-child{border-radius:14px 14px 0 0}
+.flow-step:last-child{border-radius:0 0 14px 14px}
+.flow-step:not(:last-child){border-bottom:none}
+.step-num{
+  width:28px;height:28px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;flex-shrink:0;
+  background:var(--tg);color:var(--teal);
+}
+.step-title{font-size:13.5px;font-weight:700;margin-bottom:2px}
+.step-desc{font-size:12px;color:var(--ink2);line-height:1.5}
+.step-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;margin-top:4px;
+}
+
+/* INSTALL GUIDE */
+.install{width:100%;max-width:520px;margin-bottom:48px}
+.install-title{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:14px;text-align:center}
+.install-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:400px){.install-cards{grid-template-columns:1fr}}
+.ins-card{background:var(--s);border-radius:14px;border:1px solid var(--border);padding:16px}
+.ins-icon{font-size:24px;margin-bottom:8px}
+.ins-name{font-size:13px;font-weight:700;margin-bottom:6px}
+.ins-steps{list-style:none;display:flex;flex-direction:column;gap:4px}
+.ins-steps li{font-size:12px;color:var(--ink2);display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.ins-steps li::before{content:'›';color:var(--teal);flex-shrink:0;font-weight:700}
+
+/* SYNC INFO */
+.sync-box{
+  width:100%;max-width:520px;
+  background:var(--s);border-radius:14px;
+  border:1px solid rgba(34,211,165,.2);
+  padding:18px;margin-bottom:32px;
+  display:flex;align-items:flex-start;gap:12px;
+}
+.sync-box .si{font-size:22px;flex-shrink:0;margin-top:1px}
+.sync-box h3{font-size:14px;font-weight:700;margin-bottom:4px}
+.sync-box p{font-size:12.5px;color:var(--ink2);line-height:1.5}
+
+/* FOOTER */
+footer{font-size:11px;color:var(--ink3);text-align:center;line-height:1.8}
+footer a{color:var(--teal);text-decoration:none}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge"><div class="sdot"></div> PWA · Funciona offline</div>
+  <h1>Cadastro<span>Base</span><br>+ QR Leitura</h1>
+  <p>Sistema completo de cadastro de pessoas e empresas com autenticação por QR Code</p>
+</div>
+
+<!-- APP CARDS -->
+<div class="cards">
+  <a class="app-card card-banco" href="banco.html">
+    <div class="card-hero">
+      <div class="card-icon">🗄️</div>
+      <div class="card-name">CadastroBase</div>
+      <div class="card-desc">Cadastre pessoas, empresas, vínculos e gere QR Codes</div>
+      <div class="card-tag tag-teal">📋 Banco de dados</div>
+    </div>
+    <div class="card-foot">
+      <span>Abrir sistema</span>
+      <span class="arrow">→</span>
+    </div>
+  </a>
+  <a class="app-card card-leitor" href="leitor.html">
+    <div class="card-hero">
+      <div class="card-icon">📷</div>
+      <div class="card-name">QRLeitura</div>
+      <div class="card-desc">Escaneie QR Codes e autentique pessoas instantaneamente</div>
+      <div class="card-tag tag-orange">🔐 Autenticação</div>
+    </div>
+    <div class="card-foot">
+      <span>Abrir leitor</span>
+      <span class="arrow">→</span>
+    </div>
+  </a>
+</div>
+
+<!-- SYNC BOX -->
+<div class="sync-box">
+  <div class="si">🔗</div>
+  <div>
+    <h3>Como os sistemas se comunicam</h3>
+    <p>Ambos compartilham os mesmos dados via <code style="background:var(--s2);padding:1px 5px;border-radius:4px;font-size:11px">localStorage</code> do navegador. Abra os dois no mesmo dispositivo/navegador e tudo sincroniza automaticamente — sem servidor, sem internet após o primeiro acesso.</p>
+  </div>
+</div>
+
+<!-- FLOW -->
+<div class="flow">
+  <div class="flow-title">Fluxo de uso</div>
+  <div class="flow-steps">
+    <div class="flow-step">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">Cadastre as empresas</div>
+        <div class="step-desc">No CadastroBase, crie as empresas com CNPJ, setor e número de colaboradores</div>
+        <span class="step-tag" style="background:var(--tg);color:var(--teal)">🏢 CadastroBase</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">Cadastre as pessoas</div>
+        <div class="step-desc">Adicione nome, CPF e setor. Um QR Code de autenticação é gerado automaticamente</div>
+        <span class="step-tag" style="background:var(--tg);color:var(--teal)">👤 CadastroBase</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">3</div>
+      <div>
+        <div class="step-title">Faça os vínculos</div>
+        <div class="step-desc">Associe as pessoas às empresas. Filtre por setor para achar rapidamente</div>
+        <span class="step-tag" style="background:var(--tg);color:var(--teal)">🔗 CadastroBase</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">4</div>
+      <div>
+        <div class="step-title">Distribua os QR Codes</div>
+        <div class="step-desc">Acesse a empresa → "Ver QR Codes" → baixe ou imprima todos de uma vez</div>
+        <span class="step-tag" style="background:var(--tg);color:var(--teal)">📦 CadastroBase</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">5</div>
+      <div>
+        <div class="step-title">Escaneie e autentique</div>
+        <div class="step-desc">Abra o QRLeitura, inicie a câmera e aponte para o QR Code — nome e setor aparecem na hora</div>
+        <span class="step-tag" style="background:var(--og);color:var(--orange)">📷 QRLeitura</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INSTALL GUIDE -->
+<div class="install">
+  <div class="install-title">Instalar como app</div>
+  <div class="install-cards">
+    <div class="ins-card">
+      <div class="ins-icon">🤖</div>
+      <div class="ins-name">Android</div>
+      <ul class="ins-steps">
+        <li>Abra no Chrome</li>
+        <li>Toque nos 3 pontos (⋮)</li>
+        <li>"Adicionar à tela inicial"</li>
+        <li>Confirme → pronto!</li>
+      </ul>
+    </div>
+    <div class="ins-card">
+      <div class="ins-icon">🍎</div>
+      <div class="ins-name">iPhone</div>
+      <ul class="ins-steps">
+        <li>Abra no Safari</li>
+        <li>Toque em Compartilhar</li>
+        <li>"Adicionar à Tela de Início"</li>
+        <li>Confirme → pronto!</li>
+      </ul>
+    </div>
+    <div class="ins-card">
+      <div class="ins-icon">🪟</div>
+      <div class="ins-name">Windows</div>
+      <ul class="ins-steps">
+        <li>Abra no Chrome/Edge</li>
+        <li>Clique no ícone ⊕ na barra</li>
+        <li>"Instalar"</li>
+        <li>Abre como app desktop</li>
+      </ul>
+    </div>
+    <div class="ins-card">
+      <div class="ins-icon">🐧</div>
+      <div class="ins-name">Mac / Linux</div>
+      <ul class="ins-steps">
+        <li>Abra no Chrome</li>
+        <li>Menu → "Instalar página..."</li>
+        <li>Ou ícone na barra URL</li>
+        <li>Confirme → pronto!</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>
+  CadastroBase v2.1 · Dados armazenados localmente no seu dispositivo<br>
+  Sem servidor · Sem conta · <a href="banco.html">Abrir Banco</a> · <a href="leitor.html">Abrir Leitor</a>
+</footer>
+
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>

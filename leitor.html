@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QRLeitura">
+<meta name="theme-color" content="#0d0d11">
+<title>QRLeitura</title>
+<link rel="manifest" href="data:application/json,{%22name%22:%22QRLeitura%22,%22short_name%22:%22QRLeitura%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%230d0d11%22,%22theme_color%22:%22%230d0d11%22}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d11;--surface:#16161e;--s2:#1e1e28;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);
+  --ink:#f0f0f5;--ink2:rgba(240,240,245,.5);--ink3:rgba(240,240,245,.28);
+  --teal:#22d3a5;--tg:rgba(34,211,165,.13);
+  --purple:#818cf8;--pg:rgba(129,140,248,.13);
+  --red:#f87171;--rg:rgba(248,113,113,.13);
+  --amber:#fbbf24;--ag:rgba(251,191,36,.1);
+  --r:18px;--rsm:12px;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{
+  font-family:'Outfit',sans-serif;color:var(--ink);
+  display:flex;flex-direction:column;
+  padding-top:var(--sat);
+}
+
+/* ── TOPBAR ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 12px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.logo{font-size:19px;font-weight:800}
+.logo span{color:var(--teal);font-weight:300}
+.db-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:20px;
+  background:var(--s2);border:1px solid var(--border2);
+  font-size:11px;font-weight:700;color:var(--ink2);
+}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 7px var(--teal);animation:blink 2s infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.db-n{color:var(--teal)}
+
+/* ── PAGES ── */
+.pages{flex:1;overflow:hidden;position:relative}
+.page{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;flex-direction:column;background:var(--bg)}
+.page.active{display:flex}
+
+/* ── BOTTOM NAV ── */
+.bnav{
+  display:flex;background:var(--surface);
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+  padding-bottom:var(--sab);
+}
+.bni{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:3px;padding:10px 6px;
+  color:var(--ink3);font-size:10px;font-weight:600;
+  border:none;background:transparent;font-family:inherit;cursor:pointer;
+  transition:color .15s;
+}
+.bni .ic{font-size:20px;transition:transform .2s}
+.bni.active{color:var(--teal)}
+.bni.active .ic{transform:scale(1.15)}
+.bni:active .ic{transform:scale(.88)}
+
+/* ── SCANNER PAGE ── */
+/* Câmera ocupa largura total, aspect ratio 4:3 */
+.cam-wrap{
+  position:relative;width:100%;
+  background:#000;flex-shrink:0;overflow:hidden;
+}
+.cam-wrap::before{content:'';display:block;padding-top:75%}
+#cam-video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:none}
+#cam-canvas{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* Idle */
+.cam-idle{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;background:#000;
+}
+.cam-idle .big{font-size:64px;line-height:1}
+.cam-idle p{font-size:13px;color:rgba(255,255,255,.4);text-align:center;line-height:1.6;padding:0 28px}
+.cam-idle strong{color:var(--teal)}
+
+/* Scan frame */
+.scan-frame{position:absolute;inset:0;pointer-events:none;display:none}
+.scan-frame.on{display:block}
+.corner{position:absolute;width:36px;height:36px;border-style:solid;border-color:var(--teal)}
+.tl{top:20%;left:20%;border-width:3px 0 0 3px;border-radius:6px 0 0 0}
+.tr{top:20%;right:20%;border-width:3px 3px 0 0;border-radius:0 6px 0 0}
+.bl{bottom:20%;left:20%;border-width:0 0 3px 3px;border-radius:0 0 0 6px}
+.br{bottom:20%;right:20%;border-width:0 3px 3px 0;border-radius:0 0 6px 0}
+.scan-line{
+  position:absolute;left:20%;right:20%;height:2.5px;
+  background:linear-gradient(90deg,transparent,var(--teal),transparent);
+  animation:sweep 2s ease-in-out infinite;box-shadow:0 0 8px var(--teal);
+}
+@keyframes sweep{0%{top:20%;opacity:1}50%{opacity:.5}100%{top:80%;opacity:1}}
+
+/* Flash */
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .12s}
+.flash.ok{background:rgba(34,211,165,.2)}
+.flash.err{background:rgba(248,113,113,.2)}
+.flash.on{opacity:1}
+
+/* Cam controls */
+.cam-ctrl{
+  padding:14px 16px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  display:flex;gap:10px;align-items:center;
+  flex-shrink:0;
+}
+.cam-btn{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:13px;border-radius:var(--rsm);
+  font-family:inherit;font-size:14px;font-weight:700;
+  cursor:pointer;border:none;transition:all .15s;
+}
+.cam-btn:active{transform:scale(.96)}
+.cam-btn.primary{background:var(--teal);color:#0d0d11;flex:2}
+.cam-btn.secondary{background:var(--s2);color:var(--ink2);border:1px solid var(--border2)}
+
+/* Status */
+.cam-status{
+  padding:8px 16px;font-size:12px;color:var(--ink3);
+  text-align:center;background:var(--s2);
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+
+/* Error */
+.err-msg{
+  margin:12px 14px;padding:13px 14px;
+  background:var(--rg);border-radius:var(--rsm);
+  border:1px solid rgba(248,113,113,.2);
+  font-size:13px;color:var(--red);line-height:1.6;
+  display:none;white-space:pre-line;
+}
+.err-msg.on{display:block}
+
+/* Result */
+.res-wrap{padding:14px;flex-shrink:0}
+.res-card{
+  border-radius:var(--r);overflow:hidden;
+  border:1px solid var(--border);background:var(--surface);
+  opacity:0;transform:translateY(10px);
+  transition:all .3s cubic-bezier(.34,1.56,.64,1);
+}
+.res-card.show{opacity:1;transform:translateY(0)}
+.res-card.ok{border-color:rgba(34,211,165,.3)}
+.res-card.err,.res-card.warn{border-color:rgba(248,113,113,.3)}
+
+.res-hero{
+  padding:18px 16px;display:flex;align-items:center;gap:14px;
+  position:relative;overflow:hidden;
+}
+.res-hero::before{content:'';position:absolute;inset:0;opacity:.06}
+.ok .res-hero::before{background:radial-gradient(circle at 0 50%,var(--teal),transparent 60%)}
+.err .res-hero::before,.warn .res-hero::before{background:radial-gradient(circle at 0 50%,var(--red),transparent 60%)}
+
+.res-icon{
+  width:52px;height:52px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;flex-shrink:0;font-weight:900;position:relative;
+}
+.ok .res-icon{background:var(--tg);color:var(--teal)}
+.err .res-icon,.warn .res-icon{background:var(--rg);color:var(--red)}
+.res-name{font-size:20px;font-weight:800;line-height:1.15;position:relative}
+.res-sub{font-size:12px;color:var(--ink2);margin-top:3px;position:relative}
+.auth-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;margin-top:5px;
+}
+.tok-ok{background:var(--tg);color:var(--teal)}
+.tok-err{background:var(--rg);color:var(--red)}
+.tok-warn{background:var(--ag);color:var(--amber)}
+
+.res-body{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{background:var(--s2);border-radius:10px;padding:12px 13px;border:1px solid var(--border)}
+.chip .cl{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.chip .cv{font-size:14px;font-weight:600}
+.chip.hi .cv{color:var(--teal)}
+.chip.emp{grid-column:1/-1;background:var(--pg);border-color:rgba(129,140,248,.2)}
+.chip.emp .cv{color:var(--purple)}
+.chip.full{grid-column:1/-1}
+
+/* Search */
+.srch-wrap{padding:12px 14px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border)}
+.srch-row{display:flex;gap:8px}
+.srch-row input{
+  flex:1;background:var(--s2);border:1.5px solid var(--border2);
+  border-radius:var(--rsm);padding:12px 14px;
+  font-family:inherit;font-size:15px;color:var(--ink);outline:none;
+  -webkit-appearance:none;
+}
+.srch-row input:focus{border-color:var(--teal)}
+.srch-row input::placeholder{color:var(--ink3)}
+.srch-btn{
+  background:var(--teal);color:#0d0d11;
+  border:none;border-radius:var(--rsm);
+  padding:12px 16px;font-family:inherit;font-size:14px;font-weight:700;
+  cursor:pointer;flex-shrink:0;
+}
+.srch-btn:active{transform:scale(.95);background:#18b893}
+
+/* ── HISTORY PAGE ── */
+.hist-page{padding:18px 14px;background:var(--bg)}
+.hist-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.hist-hd h2{font-size:20px;font-weight:800}
+.hist-clr{background:transparent;border:1px solid var(--border2);color:var(--ink3);border-radius:8px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.hi{display:flex;align-items:center;gap:11px;padding:13px 14px;background:var(--surface);border-radius:var(--rsm);border:1px solid var(--border);margin-bottom:8px}
+.hi-ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.hi-ic.ok{background:var(--tg)}.hi-ic.err{background:var(--rg)}
+.hi-name{font-size:14px;font-weight:700}
+.hi-meta{font-size:12px;color:var(--ink2);margin-top:2px}
+.hi-time{margin-left:auto;font-size:11px;color:var(--ink3);font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty-st{text-align:center;padding:60px 20px;color:var(--ink3)}
+.empty-st .ic{font-size:52px;margin-bottom:12px}
+.empty-st p{font-size:13px}
+
+/* ── SOBRE PAGE ── */
+.sobre-page{padding:18px 14px;background:var(--bg)}
+.sobre-hero{text-align:center;padding:28px 20px;background:var(--surface);border-radius:var(--r);border:1px solid var(--border);margin-bottom:14px}
+.sobre-logo{font-size:26px;font-weight:800;margin-bottom:4px}
+.sobre-logo span{color:var(--teal)}
+.sobre-ver{font-size:11px;color:var(--ink3);font-family:monospace;margin-bottom:14px}
+.sobre-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;background:var(--tg);color:var(--teal);font-size:12px;font-weight:700}
+.sobre-card{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:16px;margin-bottom:12px}
+.sobre-card h3{font-size:10.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.sobre-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.sobre-item:last-child{border:none;padding-bottom:0}
+.sobre-item .sic{font-size:18px;flex-shrink:0;margin-top:1px}
+.sobre-item strong{display:block;font-size:13px;font-weight:700;margin-bottom:2px}
+.sobre-item span{font-size:12px;color:var(--ink2);line-height:1.5}
+.sync-row{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--s2);border-radius:var(--rsm);border:1px solid var(--border);margin-top:4px}
+.sync-txt strong{display:block;color:var(--teal);font-size:13px}
+.sync-txt span{font-size:12px;color:var(--ink2)}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div>
+    <div style="display:flex;align-items:center;gap:10px"><a href="index.html" style="color:rgba(255,255,255,.4);font-size:18px;text-decoration:none;padding:4px">←</a><div class="logo">QR<span>Leitura</span></div></div>
+  </div>
+  <div class="db-pill">
+    <div class="sdot"></div>
+    <span class="db-n" id="hdr-n">0</span> no banco
+  </div>
+</div>
+
+<!-- PAGES -->
+<div class="pages">
+
+  <!-- ── SCANNER ── -->
+  <div class="page active" id="pg-scan">
+
+    <!-- Câmera -->
+    <div class="cam-wrap">
+      <video id="cam-video" autoplay playsinline muted></video>
+      <canvas id="cam-canvas"></canvas>
+      <div class="cam-idle" id="cam-idle">
+        <div class="big">📷</div>
+        <p>Toque em <strong>Iniciar câmera</strong> para escanear QR Codes de autenticação</p>
+      </div>
+      <div class="scan-frame" id="scan-frame">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="scan-line"></div>
+      </div>
+      <div class="flash" id="flash"></div>
+    </div>
+
+    <!-- Status -->
+    <div class="cam-status" id="cam-status">⏸ Câmera desligada</div>
+
+    <!-- Erro -->
+    <div class="err-msg" id="err-msg"></div>
+
+    <!-- Controles -->
+    <div class="cam-ctrl">
+      <button class="cam-btn primary" id="btn-start" onclick="startCam()">▶ Iniciar câmera</button>
+      <button class="cam-btn secondary" id="btn-flip" style="display:none" onclick="flipCam()">🔄</button>
+      <button class="cam-btn secondary" id="btn-stop" style="display:none" onclick="stopCam()">⏹</button>
+    </div>
+
+    <!-- Busca manual -->
+    <div class="srch-wrap">
+      <div class="srch-row">
+        <input id="srch" placeholder="Buscar por nome ou CPF..." onkeydown="if(event.key==='Enter')buscar()">
+        <button class="srch-btn" onclick="buscar()">Buscar</button>
+      </div>
+    </div>
+
+    <!-- Resultado -->
+    <div class="res-wrap">
+      <div class="res-card" id="res-card">
+        <div style="padding:20px;text-align:center;color:var(--ink3);font-size:13px">
+          Nenhuma leitura ainda
+        </div>
+      </div>
+    </div>
+
+    <div style="height:14px;flex-shrink:0"></div>
+  </div>
+
+  <!-- ── HISTÓRICO ── -->
+  <div class="page hist-page" id="pg-hist">
+    <div class="hist-hd">
+      <h2>Histórico</h2>
+      <button class="hist-clr" onclick="clearHist()">Limpar</button>
+    </div>
+    <div id="hist-list"><div class="empty-st"><div class="ic">📋</div><p>Nenhuma leitura ainda.</p></div></div>
+  </div>
+
+  <!-- ── SOBRE ── -->
+  <div class="page sobre-page" id="pg-sobre">
+    <div class="sobre-hero">
+      <div class="sobre-logo">QR<span>Leitura</span></div>
+      <div class="sobre-ver">v2.1 · Integrado ao CadastroBase</div>
+      <div class="sobre-pill"><div class="sdot"></div> Sistema ativo</div>
+    </div>
+
+    <div class="sobre-card">
+      <h3>Banco de dados</h3>
+      <div class="sync-row">
+        <div class="sdot" style="width:9px;height:9px;flex-shrink:0"></div>
+        <div class="sync-txt">
+          <strong id="sobre-cnt">Carregando...</strong>
+          <span>Sincronizado com CadastroBase via localStorage</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sobre-card">
+      <h3>Como usar</h3>
+      <div class="sobre-item"><span class="sic">1️⃣</span><div><strong>Cadastro no CadastroBase</strong><span>Abra o CadastroBase no mesmo navegador/dispositivo e cadastre pessoas e empresas</span></div></div>
+      <div class="sobre-item"><span class="sic">2️⃣</span><div><strong>Gerar QR Code</strong><span>No CadastroBase, gere o QR Code de cada pessoa com o botão "📱 QR"</span></div></div>
+      <div class="sobre-item"><span class="sic">3️⃣</span><div><strong>Escanear e autenticar</strong><span>Use esta tela para escanear — o nome e setor aparecem instantaneamente</span></div></div>
+    </div>
+
+    <div class="sobre-card">
+      <h3>Instalar como app</h3>
+      <div class="sobre-item"><span class="sic">🤖</span><div><strong>Android (Chrome)</strong><span>Menu (3 pontos) → "Adicionar à tela inicial" ou banner automático</span></div></div>
+      <div class="sobre-item"><span class="sic">🍎</span><div><strong>iPhone (Safari)</strong><span>Botão Compartilhar → "Adicionar à Tela de Início"</span></div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bnav">
+  <button class="bni active" id="bn-scan" onclick="goTab('scan')"><span class="ic">📷</span>Scanner</button>
+  <button class="bni" id="bn-hist" onclick="goTab('hist')"><span class="ic">📋</span>Histórico</button>
+  <button class="bni" id="bn-sobre" onclick="goTab('sobre')"><span class="ic">ℹ️</span>Sobre</button>
+</div>
+
+<script>
+'use strict';
+// ── BANCO ──
+const DB_KEY='cadastrobase_v2';
+function getDB(){try{return JSON.parse(localStorage.getItem(DB_KEY))||{pessoas:[],empresas:[],vinculos:[]}}catch(e){return{pessoas:[],empresas:[],vinculos:[]}}}
+function updHdr(){const db=getDB();document.getElementById('hdr-n').textContent=db.pessoas.length;const el=document.getElementById('sobre-cnt');if(el)el.textContent=db.pessoas.length+' pessoa(s) · '+db.empresas.length+' empresa(s)'}
+window.addEventListener('storage',e=>{if(e.key===DB_KEY)updHdr()});
+updHdr();setInterval(updHdr,4000);
+
+// ── TABS ──
+function goTab(t){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bni').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pg-'+t).classList.add('active');
+  document.getElementById('bn-'+t).classList.add('active');
+  if(t==='hist')renderHist();
+  if(t==='sobre')updHdr();
+}
+
+// ── CÂMERA ──
+const video=document.getElementById('cam-video');
+const canvas=document.getElementById('cam-canvas');
+const ctx=canvas.getContext('2d',{willReadFrequently:true});
+let stream=null,rafId=null,facingMode='environment',lastRaw='',lastTs=0,isScanning=false;
+
+function setStatus(txt){document.getElementById('cam-status').textContent=txt}
+function showErr(msg){const e=document.getElementById('err-msg');e.textContent=msg;e.classList.add('on')}
+function hideErr(){document.getElementById('err-msg').classList.remove('on')}
+
+async function startCam(){
+  hideErr();
+  const btn=document.getElementById('btn-start');
+  btn.textContent='⏳ Aguarde...';btn.disabled=true;
+  setStatus('🔄 Solicitando câmera...');
+
+  if(!navigator.mediaDevices?.getUserMedia){
+    showErr('❌ Câmera não suportada neste navegador.\nUse Chrome/Safari modernos via HTTPS ou localhost.');
+    setStatus('❌ Não suportado');resetBtn();return;
+  }
+
+  try{
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:720}},audio:false
+    });
+    video.srcObject=stream;
+    await video.play();
+    video.addEventListener('loadedmetadata',()=>{canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480},{once:true});
+    // UI
+    video.style.display='block';
+    document.getElementById('cam-idle').style.display='none';
+    document.getElementById('scan-frame').classList.add('on');
+    btn.style.display='none';
+    document.getElementById('btn-flip').style.display='flex';
+    document.getElementById('btn-stop').style.display='flex';
+    setStatus('🟢 Aponte o QR Code para a câmera');
+    isScanning=true;scan();
+  }catch(err){
+    resetBtn();
+    let m='';
+    if(err.name==='NotAllowedError')m='⚠ Permissão negada.\n• Toque no ícone 🔒 na barra do navegador\n• Ative o acesso à câmera\n• Recarregue a página';
+    else if(err.name==='NotFoundError')m='❌ Nenhuma câmera encontrada.';
+    else if(err.name==='NotReadableError')m='❌ Câmera em uso por outro app.';
+    else if(err.name==='OverconstrainedError'){facingMode='user';startCam();return}
+    else m='❌ Erro: '+err.message;
+    showErr(m);setStatus('❌ Falha ao acessar câmera');
+  }
+}
+
+function resetBtn(){const b=document.getElementById('btn-start');b.textContent='▶ Iniciar câmera';b.disabled=false;b.style.display='flex'}
+
+function stopCam(){
+  isScanning=false;
+  if(rafId){cancelAnimationFrame(rafId);rafId=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  video.srcObject=null;video.style.display='none';
+  document.getElementById('cam-idle').style.display='flex';
+  document.getElementById('scan-frame').classList.remove('on');
+  document.getElementById('btn-flip').style.display='none';
+  document.getElementById('btn-stop').style.display='none';
+  resetBtn();setStatus('⏸ Câmera desligada');
+}
+
+async function flipCam(){
+  facingMode=facingMode==='environment'?'user':'environment';
+  stopCam();await new Promise(r=>setTimeout(r,200));startCam();
+}
+
+function scan(){
+  if(!isScanning)return;
+  if(video.readyState===video.HAVE_ENOUGH_DATA){
+    if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight}
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const code=jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+    if(code){
+      const now=Date.now();
+      if(code.data!==lastRaw||now-lastTs>3000){
+        lastRaw=code.data;lastTs=now;
+        doFlash('ok');vibrate(60);autenticar(code.data);
+      }
+    }
+  }
+  rafId=requestAnimationFrame(scan);
+}
+
+function doFlash(t){const f=document.getElementById('flash');f.className='flash '+t+' on';setTimeout(()=>f.className='flash',350)}
+function vibrate(ms){if(navigator.vibrate)navigator.vibrate(ms)}
+
+// ── BUSCA ──
+function buscar(){
+  const v=document.getElementById('srch').value.trim();
+  if(!v)return;autenticar(v);document.getElementById('srch').value='';
+}
+
+// ── AUTENTICAÇÃO ──
+function autenticar(raw){
+  const db=getDB();
+  let pessoa=null,method='text';
+
+  try{
+    const d=JSON.parse(raw);
+    if(d.schema==='cadastrobase_v2'&&d.token&&d.id){
+      const c=db.pessoas.find(p=>p.id===d.id);
+      if(c&&c.token===d.token){pessoa=c;method='token_ok'}
+      else if(c&&c.token!==d.token){doFlash('err');vibrate([40,40,80]);showRes('warn','🔒','Token inválido','QR Code adulterado ou desatualizado','tok-warn');addHist(null,'Token inválido',false);return}
+      else if(!c&&d.nome){doFlash('err');vibrate([40,40,80]);showRes('warn','👤','Não encontrado',`"${d.nome}" não está mais no banco`,'tok-warn');addHist(null,d.nome+' (removido)',false);return}
+    }
+  }catch(e){method='text'}
+
+  if(!pessoa){
+    const q=raw.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+    pessoa=db.pessoas.find(p=>p.nome.toLowerCase().includes(q)||(qd.length>=3&&p.cpf.replace(/\D/g,'').includes(qd)))||null;
+    if(!pessoa){doFlash('err');vibrate([40,40,80]);showRes('err','✕','Não encontrado',`"${raw.slice(0,40)}" não consta no banco`,'tok-err');addHist(null,'Não encontrado',false);return}
+  }
+
+  const vinc=db.vinculos.find(v=>v.pessoaId===pessoa.id);
+  const emp=vinc?db.empresas.find(e=>e.id===vinc.empresaId):null;
+  showResOk(pessoa,emp,method);addHist(pessoa,emp?emp.nome:'',true);updHdr();
+}
+
+// ── RESULTADO ──
+function showResOk(p,emp,method){
+  const c=document.getElementById('res-card');
+  c.className='res-card ok';
+  c.innerHTML=`
+    <div class="res-hero">
+      <div class="res-icon">✓</div>
+      <div style="position:relative">
+        <div class="res-name">${p.nome}</div>
+        <div class="res-sub">Autenticado com sucesso</div>
+        <div class="auth-tag tok-ok">🔐 ${method==='token_ok'?'Token verificado':'Identificado'}</div>
+      </div>
+    </div>
+    <div class="res-body">
+      <div class="chip hi"><div class="cl">Setor</div><div class="cv">${p.setor||'—'}</div></div>
+      <div class="chip"><div class="cl">CPF</div><div class="cv" style="font-size:12px;font-family:monospace">${p.cpf||'—'}</div></div>
+      ${p.email?`<div class="chip full"><div class="cl">Email</div><div class="cv" style="font-size:12.5px">${p.email}</div></div>`:''}
+      ${emp?`<div class="chip emp"><div class="cl">Empresa</div><div class="cv">${emp.nome}${emp.setor?' · '+emp.setor:''}</div></div>`:''}
+    </div>`;
+  void c.offsetWidth;c.classList.add('show');
+}
+
+function showRes(cls,icon,title,sub,tagCls){
+  const c=document.getElementById('res-card');
+  c.className='res-card '+cls;
+  c.innerHTML=`<div class="res-hero"><div class="res-icon">${icon}</div><div style="position:relative"><div class="res-name" style="font-size:18px">${title}</div><div class="res-sub">${sub}</div><div class="auth-tag ${tagCls}">⚠ Falha</div></div></div>`;
+  void c.offsetWidth;c.classList.add('show');
+}
+
+// ── HISTÓRICO ──
+let history=JSON.parse(localStorage.getItem('qrl_hist')||'[]');
+function addHist(p,extra,ok){
+  history.unshift({nome:p?p.nome:'—',setor:p?p.setor:'',extra,ok,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+  if(history.length>50)history=history.slice(0,50);
+  localStorage.setItem('qrl_hist',JSON.stringify(history));
+  renderHist();
+}
+function renderHist(){
+  const el=document.getElementById('hist-list');
+  if(!history.length){el.innerHTML='<div class="empty-st"><div class="ic">📋</div><p>Nenhuma leitura ainda.</p></div>';return}
+  el.innerHTML=history.map(h=>`
+    <div class="hi">
+      <div class="hi-ic ${h.ok?'ok':'err'}">${h.ok?'✓':'✕'}</div>
+      <div style="min-width:0">
+        <div class="hi-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h.nome}</div>
+        <div class="hi-meta">${[h.setor,h.extra].filter(Boolean).join(' · ')||'—'}</div>
+      </div>
+      <div class="hi-time">${h.time}</div>
+    </div>`).join('');
+}
+function clearHist(){history=[];localStorage.removeItem('qrl_hist');renderHist()}
+
+
+}
+
+// ── INSTALL BANNER ──
+let dP=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();dP=e;
+  if(localStorage.getItem('qrl-installed'))return;
+  const b=document.createElement('div');
+  b.style.cssText='position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));left:10px;right:10px;background:#16161e;color:#f0f0f5;padding:13px 15px;border-radius:14px;border:1px solid rgba(34,211,165,.3);display:flex;align-items:center;gap:11px;z-index:9998;box-shadow:0 8px 32px rgba(0,0,0,.6);font-family:Outfit,sans-serif';
+  b.innerHTML='<div style="flex:1"><div style="font-size:13.5px;font-weight:700">Instalar QRLeitura</div><div style="font-size:11.5px;color:rgba(240,240,245,.45);margin-top:2px">Adicionar à tela inicial</div></div><button onclick="installPWA()" style="background:#22d3a5;color:#0d0d11;border:none;border-radius:9px;padding:8px 13px;font-weight:700;font-size:13px;cursor:pointer;font-family:Outfit,sans-serif">Instalar</button><button onclick="this.parentElement.remove()" style="background:none;border:none;color:rgba(240,240,245,.3);font-size:20px;cursor:pointer;padding:3px;line-height:1">✕</button>';
+  document.body.appendChild(b);
+});
+function installPWA(){if(dP){dP.prompt();dP.userChoice.then(()=>{dP=null;localStorage.setItem('qrl-installed','1');document.querySelectorAll('[onclick*="installPWA"]').forEach(b=>b.closest('div[style]')?.remove())})}}
+
+// SW
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Init
+renderHist();
+function goTab(t) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.bni').forEach(b => b.classList.remove('active'));
+    
+    const p = document.getElementById('pg-' + t);
+    const b = document.getElementById('bn-' + t);
+    if (p && b) {
+        p.classList.add('active');
+        b.classList.add('active');
+        // Se mudar para aba de scan, reinicia a câmera
+        if (t === 'scan') startScanner(); else stopScanner();
+    }
+}
+</script>
+</body>
+</html>
